@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IIT Ropar – Campus Navigator</title>
+<style>
+  :root {
+    --navy: #003366;
+    --navy2: #004A8F;
+    --gold: #C8962E;
+    --cream: #F5F5F0;
+    --white: #FFFFFF;
+    --text: #1A1A2E;
+    --muted: #6B7280;
+    --border: #E0E4EA;
+    --red: #DC2626;
+    --red-bg: #FEF2F2;
+    --green: #15803D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%);
+    color: white; position: sticky; top: 0; z-index: 200;
+    box-shadow: 0 3px 14px rgba(0,0,0,0.35);
+  }
+  .hdr-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px 8px; }
+  .logo { width: 46px; height: 46px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .hdr-text h1 { font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+  .hdr-text p { font-size: 0.68rem; opacity: 0.75; letter-spacing: 0.05em; text-transform: uppercase; }
+  .hdr-search { padding: 6px 14px 12px; }
+  .s-wrap { position: relative; }
+  .s-wrap input {
+    width: 100%; padding: 10px 42px 10px 16px; border-radius: 50px;
+    border: 2px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.13);
+    color: white; font-size: 0.92rem; outline: none;
+    transition: border-color .2s, background .2s;
+  }
+  .s-wrap input::placeholder { color: rgba(255,255,255,0.55); }
+  .s-wrap input:focus { border-color: var(--gold); background: rgba(255,255,255,0.2); }
+  .s-icon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); opacity: .7; }
+
+  /* ── EMERGENCY (always visible, compact) ── */
+  .emg-bar {
+    background: var(--red-bg); border-bottom: 2px solid var(--red);
+    padding: 8px 14px;
+  }
+  .emg-header {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
+  }
+  .emg-header-left { display: flex; align-items: center; gap: 7px; }
+  .emg-label { font-size: 0.78rem; font-weight: 800; color: var(--red); letter-spacing: 0.07em; text-transform: uppercase; }
+  .emg-quick { display: flex; gap: 6px; }
+  .emg-qbtn {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--red); color: white; border: none; border-radius: 50px;
+    padding: 5px 11px; font-size: 0.73rem; font-weight: 700; cursor: pointer;
+    text-decoration: none; white-space: nowrap;
+  }
+  .emg-toggle { font-size: 0.75rem; color: var(--red); font-weight: 700; margin-left: 8px; transition: transform .25s; }
+  .emg-toggle.open { transform: rotate(180deg); }
+  .emg-body { display: none; margin-top: 8px; }
+  .emg-body.open { display: block; }
+  .emg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ec { background: white; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 10px; font-size: 0.72rem; }
+  .ec-name { font-weight: 700; color: var(--red); margin-bottom: 3px; }
+  .ec a { color: var(--navy); text-decoration: none; font-weight: 600; display: block; line-height: 1.6; }
+
+  /* ── SEARCH RESULTS VIEW ── */
+  #searchResults { display: none; padding: 8px 12px 60px; }
+  .sr-info { font-size: 0.78rem; color: var(--muted); padding: 4px 4px 8px; }
+  .loc-card {
+    background: white; border-radius: 10px; padding: 12px 14px;
+    border: 1.5px solid var(--border); margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  }
+  .lc-info { flex: 1; min-width: 0; }
+  .lc-cat { font-size: 0.68rem; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+  .lc-name { font-size: 0.92rem; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+  .lc-bldg { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .no-res { text-align: center; padding: 36px 20px; color: var(--muted); display: none; }
+  .no-res .nr-icon { font-size: 2.5rem; margin-bottom: 8px; }
+
+  /* ── ACCORDION VIEW ── */
+  #accordionView { padding: 10px 12px 70px; }
+  .acc-item {
+    background: white; border-radius: 12px; margin-bottom: 10px;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06); overflow: hidden;
+  }
+  .acc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; cursor: pointer; user-select: none;
+    transition: background .15s;
+  }
+  .acc-head:hover { background: #F0F4FA; }
+  .acc-head-left { display: flex; align-items: center; gap: 10px; }
+  .acc-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .acc-title { font-size: 0.97rem; font-weight: 700; color: var(--navy); }
+  .acc-count {
+    font-size: 0.7rem; font-weight: 700; background: var(--navy);
+    color: white; border-radius: 50px; padding: 2px 8px; margin-left: 6px;
+  }
+  .acc-arrow { font-size: 0.85rem; color: var(--muted); transition: transform .25s; flex-shrink: 0; }
+  .acc-arrow.open { transform: rotate(180deg); }
+  .acc-body { display: none; border-top: 1px solid var(--border); }
+  .acc-body.open { display: block; }
+
+  /* sub-location row */
+  .sub-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; border-bottom: 1px solid #F3F4F6; gap: 10px;
+  }
+  .sub-row:last-child { border-bottom: none; }
+  .sub-info { flex: 1; min-width: 0; }
+  .sub-name { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+  .sub-bldg { font-size: 0.73rem; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-desc { font-size: 0.71rem; color: var(--green); margin-top: 1px; font-style: italic; }
+  .nav-btn {
+    flex-shrink: 0; background: var(--navy); color: white; border: none;
+    border-radius: 50px; padding: 8px 14px; font-size: 0.78rem; font-weight: 700;
+    cursor: pointer; text-decoration: none; white-space: nowrap;
+    transition: background .2s;
+  }
+  .nav-btn:hover { background: var(--gold); }
+
+  /* footer */
+  .footer { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid var(--border); padding: 7px 16px; text-align: center; font-size: 0.68rem; color: var(--muted); }
+  .footer span { color: var(--navy); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="hdr-top">
+    <div class="logo">🎓</div>
+    <div class="hdr-text">
+      <h1>IIT Ropar – Campus Navigator</h1>
+      <p>Scan · Search · Navigate · Reach</p>
+    </div>
+  </div>
+  <div class="hdr-search">
+    <div class="s-wrap">
+      <input type="text" id="searchBox" placeholder="Search any location, office, hostel…" oninput="onSearch()" autocomplete="off">
+      <span class="s-icon">🔍</span>
+    </div>
+  </div>
+</header>
+
+<!-- EMERGENCY STRIP -->
+<div class="emg-bar">
+  <div class="emg-header" onclick="toggleEmg()">
+    <div class="emg-header-left">
+      <span class="emg-label">🚨 Emergency</span>
+      <div class="emg-quick">
+        <a class="emg-qbtn" href="tel:9041053926">📞 Health</a>
+        <a class="emg-qbtn" href="tel:9041058562">🛡️ Security</a>
+      </div>
+    </div>
+    <span class="emg-toggle" id="emgArrow">▼</span>
+  </div>
+  <div class="emg-body" id="emgBody">
+    <div class="emg-grid">
+      <div class="ec"><div class="ec-name">Health Centre</div><a href="tel:01881235193">01881-23-5193</a><a href="tel:9041053926">90410-53926</a></div>
+      <div class="ec"><div class="ec-name">Ambulance</div><a href="tel:9041053926">90410-53926</a></div>
+      <div class="ec"><div class="ec-name">Security – Main Gate</div><a href="tel:01881235901">01881-23-5901</a><a href="tel:9041058562">90410-58562</a></div>
+      <div class="ec"><div class="ec-name">Security – Patrolling</div><a href="tel:01881235902">01881-23-5902</a><a href="tel:9041057683">90410-57683</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH RESULTS (shown only when typing) -->
+<div id="searchResults">
+  <div class="sr-info" id="srInfo"></div>
+  <div id="srCards"></div>
+  <div class="no-res" id="noRes"><div class="nr-icon">🔍</div><p>No results found.<br>Try different keywords.</p></div>
+</div>
+
+<!-- ACCORDION VIEW (default) -->
+<div id="accordionView"></div>
+
+<div class="footer"><span>IIT Ropar Smart Navigation</span> · Security Office · Tap Navigate to open Google Maps</div>
+
+<script>
+const DATA = [
+  { cat:"Administration", icon:"🏛️", locs:[
+    { name:"Director Office (3rd Floor)", bldg:"Admin Block – West Wing", desc:"Office of the Director", lat:30.968741, lng:76.473258 },
+    { name:"Dean FAA (3rd Floor)", bldg:"Admin Block – West Wing", desc:"Faculty Affairs & Administration", lat:30.968741, lng:76.473258 },
+    { name:"Dean International Affairs (3rd Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Registrar Office (2nd Floor)", bldg:"Admin Block – West Wing", desc:"Office of the Registrar", lat:30.968741, lng:76.473258 },
+    { name:"Finance & Accounts (2nd Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Establishment Section (2nd Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Stores Section (2nd Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Purchase Section (2nd Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"R & D Section (1st Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Senate Hall (Ground Floor)", bldg:"Admin Block – West Wing", desc:"Meeting Hall", lat:30.968741, lng:76.473258 },
+    { name:"JEE Hall (Ground Floor)", bldg:"Admin Block – West Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"TBI Section (3rd Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Placement Cell (3rd Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Student Affairs (2nd Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Work & Estate (2nd Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Dean Student Affairs (1st Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Dean Corporate Alumni & Placement (1st Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"iHub AWADH (1st Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Dean Hostel Management (Ground Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"Security Office (Ground Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+    { name:"PRO – Public Relations Office (Ground Floor)", bldg:"Admin Block – East Wing", desc:"", lat:30.968741, lng:76.473258 },
+  ]},
+  { cat:"Academic & Research", icon:"🔬", locs:[
+    { name:"Computer Science Lab", bldg:"S. Ramanujan Block", desc:"", lat:30.968827, lng:76.475788 },
+    { name:"Electrical Department", bldg:"J.C Bose Block", desc:"", lat:30.968825, lng:76.474755 },
+    { name:"Mechanical Department", bldg:"Satish Dhawan Block", desc:"", lat:30.968743, lng:76.471647 },
+    { name:"Chemistry Department", bldg:"S.S Bhatnagar Block", desc:"", lat:30.968949, lng:76.470605 },
+    { name:"Physics Department", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Civil Department", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Chemical Department", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Bio Medical Department", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Mathematics Department", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Humanities & Social Sciences Dept", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Super Academic Block", bldg:"Har Gobind Khurana Block", desc:"", lat:30.967856, lng:76.474455 },
+    { name:"Central Research Facility", bldg:"Research Block", desc:"", lat:30.966665, lng:76.475831 },
+    { name:"Central Library", bldg:"Nalanda Library", desc:"", lat:30.967201, lng:76.47331 },
+    { name:"Workshop", bldg:"", desc:"", lat:30.966832, lng:76.47139 },
+    { name:"Lecture Hall Complex", bldg:"S. Radhakrishnan Complex", desc:"", lat:30.967935, lng:76.471779 },
+  ]},
+  { cat:"Hostels", icon:"🏠", locs:[
+    { name:"Satluj Hostel", bldg:"", desc:"", lat:30.969096, lng:76.46855 },
+    { name:"Beas Hostel", bldg:"", desc:"", lat:30.968975, lng:76.467006 },
+    { name:"Chenab Hostel", bldg:"", desc:"", lat:30.968993, lng:76.465726 },
+    { name:"Brahmputra Hostel", bldg:"", desc:"", lat:30.967009, lng:76.466779 },
+    { name:"Ravi Hostel", bldg:"", desc:"", lat:30.96716, lng:76.469607 },
+  ]},
+  { cat:"Dining & Food Services", icon:"🍽️", locs:[
+    { name:"Shivalik Dining Hall (Mess)", bldg:"Shivalik Dining Hall", desc:"", lat:30.966329, lng:76.471383 },
+    { name:"Annapurna Hall (Main Mess)", bldg:"Annapurna Hall", desc:"", lat:30.96706, lng:76.467972 },
+    { name:"Cafeteria", bldg:"", desc:"", lat:30.96719, lng:76.468533 },
+  ]},
+  { cat:"Student Services", icon:"🛎️", locs:[
+    { name:"Student Activity Centre", bldg:"", desc:"", lat:30.967821, lng:76.469768 },
+    { name:"Post Office", bldg:"", desc:"", lat:30.967821, lng:76.469768 },
+    { name:"Medical Centre", bldg:"", desc:"Campus Health Facility", lat:30.967821, lng:76.469768 },
+    { name:"SBI Bank", bldg:"", desc:"", lat:30.967821, lng:76.469768 },
+    { name:"General Store", bldg:"", desc:"", lat:30.967821, lng:76.469768 },
+    { name:"Cycle Repair Shop", bldg:"", desc:"", lat:30.970089, lng:76.469601 },
+  ]},
+  { cat:"Sports & Recreation", icon:"⚽", locs:[
+    { name:"Sports Complex", bldg:"", desc:"", lat:30.961611, lng:76.475195 },
+  ]},
+  { cat:"Residential Area", icon:"🏘️", locs:[
+    { name:"T-5 Family Quarters", bldg:"", desc:"", lat:30.97021, lng:76.477629 },
+    { name:"T-4 Family Quarters", bldg:"", desc:"", lat:30.968851, lng:76.477255 },
+    { name:"T-2 Family Quarters", bldg:"", desc:"", lat:30.967816, lng:76.477622 },
+    { name:"T-6 Family Quarters", bldg:"", desc:"", lat:30.966362, lng:76.476768 },
+  ]},
+  { cat:"Guest & Visitor Facilities", icon:"🏨", locs:[
+    { name:"Guest House", bldg:"", desc:"", lat:30.971171, lng:76.477073 },
+  ]},
+  { cat:"Events & Conferences", icon:"🎤", locs:[
+    { name:"Auditorium", bldg:"Swami Vivekananda Auditorium", desc:"Conferences & Events Venue", lat:30.967958, lng:76.473284 },
+  ]},
+  { cat:"Campus Access Points", icon:"🚪", locs:[
+    { name:"Main Gate", bldg:"", desc:"", lat:30.971141, lng:76.47337 },
+    { name:"NIELIT Gate", bldg:"", desc:"", lat:30.965283, lng:76.486481 },
+  ]},
+  { cat:"School", icon:"📚", locs:[
+    { name:"Kendriya Vidyalaya", bldg:"Campus School", desc:"", lat:30.964361, lng:76.486035 },
+  ]},
+  { cat:"Utilities & Maintenance", icon:"🔧", locs:[
+    { name:"AC Plant Unit", bldg:"", desc:"", lat:30.969755, lng:76.469642 },
+  ]},
+];
+
+function mapsUrl(lat, lng) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+}
+
+// ── EMERGENCY TOGGLE ──
+function toggleEmg() {
+  const body = document.getElementById('emgBody');
+  const arrow = document.getElementById('emgArrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+// ── BUILD ACCORDION ──
+function buildAccordion() {
+  const view = document.getElementById('accordionView');
+  view.innerHTML = '';
+  DATA.forEach((group, gi) => {
+    const item = document.createElement('div');
+    item.className = 'acc-item';
+    item.innerHTML = `
+      <div class="acc-head" onclick="toggleAcc(${gi})">
+        <div class="acc-head-left">
+          <span class="acc-icon">${group.icon}</span>
+          <span class="acc-title">${group.cat}</span>
+          <span class="acc-count">${group.locs.length}</span>
+        </div>
+        <span class="acc-arrow" id="arrow-${gi}">▼</span>
+      </div>
+      <div class="acc-body" id="body-${gi}">
+        ${group.locs.map(loc => `
+          <div class="sub-row">
+            <div class="sub-info">
+              <div class="sub-name">${loc.name}</div>
+              ${loc.bldg ? `<div class="sub-bldg">📍 ${loc.bldg}</div>` : ''}
+              ${loc.desc ? `<div class="sub-desc">${loc.desc}</div>` : ''}
+            </div>
+            <a class="nav-btn" href="${mapsUrl(loc.lat, loc.lng)}" target="_blank" rel="noopener">🧭 Go</a>
+          </div>`).join('')}
+      </div>`;
+    view.appendChild(item);
+  });
+}
+
+function toggleAcc(gi) {
+  const body = document.getElementById(`body-${gi}`);
+  const arrow = document.getElementById(`arrow-${gi}`);
+  // close others
+  document.querySelectorAll('.acc-body').forEach((b, i) => {
+    if (i !== gi) { b.classList.remove('open'); document.getElementById(`arrow-${i}`).classList.remove('open'); }
+  });
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+// ── SEARCH ──
+function onSearch() {
+  const q = document.getElementById('searchBox').value.toLowerCase().trim();
+  const accView = document.getElementById('accordionView');
+  const srView = document.getElementById('searchResults');
+  const srCards = document.getElementById('srCards');
+  const srInfo = document.getElementById('srInfo');
+  const noRes = document.getElementById('noRes');
+
+  if (!q) {
+    srView.style.display = 'none';
+    accView.style.display = 'block';
+    return;
+  }
+
+  srView.style.display = 'block';
+  accView.style.display = 'none';
+  srCards.innerHTML = '';
+
+  let results = [];
+  DATA.forEach(group => {
+    group.locs.forEach(loc => {
+      if (loc.name.toLowerCase().includes(q) || loc.bldg.toLowerCase().includes(q) ||
+          group.cat.toLowerCase().includes(q) || loc.desc.toLowerCase().includes(q)) {
+        results.push({ ...loc, cat: group.cat });
+      }
+    });
+  });
+
+  if (results.length === 0) {
+    noRes.style.display = 'block';
+    srInfo.textContent = '';
+    return;
+  }
+
+  noRes.style.display = 'none';
+  srInfo.textContent = `${results.length} result${results.length !== 1 ? 's' : ''} found`;
+
+  results.forEach(loc => {
+    const card = document.createElement('div');
+    card.className = 'loc-card';
+    card.innerHTML = `
+      <div class="lc-info">
+        <div class="lc-cat">${loc.cat}</div>
+        <div class="lc-name">${loc.name}</div>
+        ${loc.bldg ? `<div class="lc-bldg">📍 ${loc.bldg}</div>` : ''}
+      </div>
+      <a class="nav-btn" href="${mapsUrl(loc.lat, loc.lng)}" target="_blank" rel="noopener">🧭 Go</a>`;
+    srCards.appendChild(card);
+  });
+}
+
+buildAccordion();
+</script>
+</body>
+</html>
